@@ -1,0 +1,34 @@
+# Kiro directory
+.kiro/
+
+# CodeVision AVR generated files
+*.cof
+*.hex
+*.rom
+*.eep
+*.obj
+*.lst
+*.map
+*.cbi
+*.cci
+*.fct
+*.txt
+*.dbg
+*.elf
+*~
+
+# Atmel Studio files
+*.atsln
+*.cproj
+*.atsuo
+*.componentinfo.xml
+.vs/
+
+# Backup files
+*.prj~
+*.c~
+
+# Debug and build directories
+Debug/
+Release/
+simulation/Project Backups
