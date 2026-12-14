@@ -30,6 +30,7 @@ void main(void)
     uint8_t delayCount = 0;
     uint8_t step = 0;
     uint8_t mode = 6;
+    uint8_t prevMode = mode;
     uint8_t firstRun = 1;
     
     Init();  
@@ -41,6 +42,16 @@ void main(void)
     
     while(1)
     {  
+        if (mode != prevMode)
+        {
+            prevMode = mode;
+            step = 0;
+            delayCount = 0; 
+            if (mode == 6)
+            {
+                step = 2;
+            }
+        }
         DisplayRefresh(mode, step);
         delayCount++; 
         if (delayCount >= HALF_SECOND)
