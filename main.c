@@ -4,6 +4,10 @@
 
 #define HALF_SECOND 32 // full frame takes 16ms * 32 = 512ms
 #define COLS 8
+#define BUTTON_STATE_HOLD     0x00
+#define BUTTON_STATE_RELEASED 0x01
+#define BUTTON_STATE_PRESSED  0x02
+#define BUTTON_STATE_IDLE     0x03
 
 const uint8_t stepsCount[6] = {14, 22, 10, 10, 10, 90};
 
@@ -25,13 +29,20 @@ uint8_t rotated_numbers[10][8];
 void DisplayRefresh(uint8_t mode, uint8_t step);
 uint8_t GetColumnByte(uint8_t mode, uint8_t step, uint8_t col);
 void Init(void);
+uint8_t ReadButtonState(uint8_t buttonPinIndex);
 void main(void)
 {
     uint8_t delayCount = 0;
+    uint16_t button1DelayCount = 0;
+    uint16_t button2DelayCount = 0;
+    uint16_t button3DelayCount = 0;
+    uint8_t button1LongPress = 0;
+    uint8_t button2LongPress = 0;
+    uint8_t button3LongPress = 0;
+
     uint8_t step = 0;
-    uint8_t mode = 6;
+    uint8_t mode = 1;
     uint8_t prevMode = mode;
-    uint8_t firstRun = 1;
     
     Init();  
     
@@ -42,6 +53,82 @@ void main(void)
     
     while(1)
     {  
+        // mode change reset
+        uint8_t button1State = ReadButtonState(0);
+        uint8_t button2State = ReadButtonState(1);
+        uint8_t button3State = ReadButtonState(2);
+        uint8_t allIdle = (button1State == BUTTON_STATE_IDLE)
+                       && (button2State == BUTTON_STATE_IDLE)
+                       && (button3State == BUTTON_STATE_IDLE);
+        
+        // button 1
+        if (button1State == BUTTON_STATE_HOLD)
+        {
+            button1DelayCount++;
+        }
+
+        if (button1State == BUTTON_STATE_RELEASED)
+        {
+            if (button1DelayCount >= 63)
+            {
+                button1LongPress = 1;
+            }
+            button1DelayCount = 0;
+        }
+
+        // button 2
+        if (button2State == BUTTON_STATE_HOLD)
+        {
+            button2DelayCount++;
+        }
+
+        if (button2State == BUTTON_STATE_RELEASED)
+        {
+            if (button2DelayCount >= 63)
+            {
+                button2LongPress = 1;
+            }
+            button2DelayCount = 0;
+        }
+
+        // button 3
+        if (button3State == BUTTON_STATE_HOLD)
+        {
+            button3DelayCount++;
+        }
+
+        if (button3State == BUTTON_STATE_RELEASED)
+        {
+            if (button3DelayCount >= 63)
+            {
+                button3LongPress = 1;
+            }
+            button3DelayCount = 0;
+        }
+
+        // button 1 and 2
+
+
+        if (button1LongPress && button2LongPress)
+        {
+            mode = 5;
+            button1LongPress = 0;
+            button2LongPress = 0;
+        }
+        else if (button1LongPress && button3LongPress)
+        {
+            mode = 6;
+            button1LongPress = 0;
+            button3LongPress = 0;
+        }
+        else if (button1LongPress && allIdle) { mode = 2; button1LongPress = 0; }
+        else if (button2LongPress && allIdle) { mode = 3; button2LongPress = 0; }
+        else if (button3LongPress && allIdle) { mode = 4; button3LongPress = 0; }
+
+
+
+        
+
         if (mode != prevMode)
         {
             prevMode = mode;
@@ -186,14 +273,33 @@ uint8_t GetColumnByte(uint8_t mode, uint8_t step, uint8_t col)
     return 0xFF;
 }
 
+uint8_t ReadButtonState(uint8_t buttonPinIndex)
+{
+    static uint8_t state[3] = {0x03, 0x03, 0x03};
+    state[buttonPinIndex] <<= 1;
+    state[buttonPinIndex] |= !!(PINA & (1 << buttonPinIndex)) & (1 << 0);
+    state[buttonPinIndex] &= 0x03;
+    return state[buttonPinIndex];
+}
+
 void Init(void)
 {
     uint8_t step, col, bitPosition;
     
+    // configure register C and D as output
     DDRC = 0xFF;
     DDRD = 0xFF;
     PORTC = 0;
     PORTD = 0xFF;
+
+    // Buttons
+    // configure first 3 pins of register A as inputs
+    DDRA &= ~((1 << 0) | (1 << 1) | (1 << 2));
+    // enable pull-up resistors
+    PORTA |= ((1 << 0) | (1 << 1) | (1 << 2));
+
+
+
     
     for (step = 0; step < stepsCount[4]; step++)
     {
