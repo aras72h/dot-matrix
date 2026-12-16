@@ -33,7 +33,6 @@ const uint8_t digits[DIGITS_COUNT][3] = {
 uint16_t buttonDelayCount[BUTTONS_COUNT];
 uint8_t buttonLongPress[BUTTONS_COUNT];
 uint8_t buttonState[BUTTONS_COUNT];
-uint8_t rotated_numbers[DIGITS_COUNT][COLS];
     
 void DisplayRefresh(uint8_t mode, uint8_t step);
 void HardwareInit(void);
@@ -44,6 +43,7 @@ uint8_t ReadButtonState(uint8_t buttonPinIndex);
 uint8_t Mode_SingleCol(uint8_t step, uint8_t column);
 uint8_t Mode_SingleDotOrbit(uint8_t step, uint8_t column);
 uint8_t Mode_ScrollNumber(uint8_t step, uint8_t column);
+uint8_t Mode_RotatedNumber(uint8_t step, uint8_t column);
 uint8_t DrawDigit(uint8_t digit, uint8_t column, uint8_t leftEdge);
 
 
@@ -140,7 +140,7 @@ void DisplayRefresh(uint8_t mode, uint8_t step)
                 PORTD = ~DrawDigit(step, column, leftEdge) | 0xE0;
                 break;
             case 5:
-                PORTD = rotated_numbers[step][column]; 
+                PORTD = Mode_RotatedNumber(step, column); 
                 break;
             case 6:
                 PORTD = Mode_ScrollNumber(step, column);
@@ -216,42 +216,6 @@ uint8_t isIdle(uint8_t buttonIndex)
 }
 
 
-void BuildRotatedNumbers(void)
-{
-    uint8_t step, col, bitPosition;
-
-    for (step = 0; step < framesCount[4]; step++)
-    {
-        for (col = 0; col < COLS; col++)
-        {
-            rotated_numbers[step][col] = 0xFF;
-        }
-    }  
-
-    // Calculate rotated array
-    for (step = 0; step < framesCount[4]; step++)
-    {
-        for (col = 0; col < COLS; col++)
-        {
-            for (bitPosition = 0; bitPosition < COLS; bitPosition++)
-            {
-                uint8_t newCol = (7 - bitPosition) - 1;
-                uint8_t newBit = col - 2;  
-                uint8_t origBit = !!(digits[step][col] & (1 << bitPosition)); // read original bit value
-                if (bitPosition > 6) continue;
-                if (col < 2) continue;
-                
-                if (origBit == 0)
-                {
-                    rotated_numbers[step][newCol] &= ~(1 << newBit); // set new bit position
-                }
-                                               
-            }    
-        }    
-    }
-}
-
-
 uint8_t Mode_SingleCol(uint8_t step, uint8_t column)
 {
     uint8_t position;
@@ -310,6 +274,30 @@ uint8_t Mode_SingleDotOrbit(uint8_t step, uint8_t column)
     {
         return 0xFF;    
     }
+}
+
+
+uint8_t Mode_RotatedNumber(uint8_t step, uint8_t column)
+{
+    uint8_t portD = 0xFF;
+    uint8_t leftEdge = 1;
+    uint8_t origRowNumber = column - leftEdge;
+    uint8_t i;
+    uint8_t origBitValue;
+
+    if (column >= leftEdge && column <= leftEdge + 4)
+    {
+        for (i = 0; i < 3; i++)
+        {
+            origBitValue = !!(digits[step][i] & (1 << origRowNumber));
+            if (origBitValue == 0)
+            {
+                portD &= ~(1 << (3 - i));
+            }
+        }
+    }
+
+    return portD;
 }
 
 
