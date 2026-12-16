@@ -30,8 +30,8 @@ static uint8_t buttonLongPress[BUTTONS_COUNT];
 static uint8_t buttonState[BUTTONS_COUNT];
     
 void DisplayRefresh(uint8_t mode, uint8_t step);
-void Init(void);
-
+void HardwareInit(void);
+void BuildRotatedNumbers(void);
 void UpdateButton(uint8_t buttonIndex);
 uint8_t isLongPress(uint8_t buttonIndex);
 uint8_t isIdle(uint8_t buttonIndex);
@@ -49,7 +49,8 @@ void main(void)
     uint8_t mode = 1;
     uint8_t prevMode = mode;
     
-    Init();  
+    HardwareInit();
+    BuildRotatedNumbers();  
     
     if (mode == 6)
     {
@@ -178,9 +179,9 @@ uint8_t ReadButtonState(uint8_t buttonPinIndex)
 }
 
 
-void Init(void)
+void HardwareInit(void)
 {
-    uint8_t step, col, bitPosition;
+    
     
     // configure register C and D as output
     DDRC = 0xFF;
@@ -197,6 +198,17 @@ void Init(void)
 
 
     
+    
+
+    
+
+}
+
+
+void BuildRotatedNumbers(void)
+{
+    uint8_t step, col, bitPosition;
+
     for (step = 0; step < stepsCount[4]; step++)
     {
         for (col = 0; col < COLS; col++)
@@ -226,9 +238,6 @@ void Init(void)
             }    
         }    
     }
-
-    
-
 }
 
 
