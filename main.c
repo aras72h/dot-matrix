@@ -57,15 +57,8 @@ void main(void)
     
     HardwareInit();
     BuildRotatedNumbers();  
-
-
-    for (i = 0; i < BUTTONS_COUNT; i++)
-    {
-        buttonDelayCount[i] = 0;
-        buttonLongPress[i] = 0;
-        buttonState[i] = BUTTON_STATE_IDLE;
-    }
     
+
     while(1)
     {  
         // mode change reset
@@ -185,7 +178,7 @@ uint8_t ReadButtonState(uint8_t buttonPinIndex)
 
 void HardwareInit(void)
 {
-    
+    uint8_t i;
     
     // configure register C and D as output
     DDRC = 0xFF;
@@ -193,7 +186,13 @@ void HardwareInit(void)
     PORTC = 0;
     PORTD = 0xFF;
 
-    // Buttons
+    // Init buttons
+    for (i = 0; i < BUTTONS_COUNT; i++)
+    {
+        buttonDelayCount[i] = 0;
+        buttonLongPress[i] = 0;
+        buttonState[i] = BUTTON_STATE_IDLE;
+    }
     // configure first 3 pins of register A as inputs
     DDRA &= ~((1 << 0) | (1 << 1) | (1 << 2));
     // enable pull-up resistors
