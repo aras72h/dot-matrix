@@ -10,14 +10,14 @@
 #define BUTTON_STATE_IDLE     0x03
 #define DIGITS_COUNT 10
 
-const uint8_t stepsCount[6] = {14, 22, DIGITS_COUNT, DIGITS_COUNT, DIGITS_COUNT, 90};
+const uint8_t framesCount[6] = {14, 22, DIGITS_COUNT, DIGITS_COUNT, DIGITS_COUNT, 90};
 // column rendering delay is 2ms, there is 8 columns
 // it takes 16ms for full frame so each delayCount is 16ms
 // 32 is half second, 63 is one second
 // 32 * 16 = 512ms
 // 63 * 16 = 1008ms
-const uint8_t stepsDelay[6] = {32, 32, 63, 63, 63, 32};
-const uint8_t numbers[DIGITS_COUNT][COLS] = {
+const uint8_t framesDelay[6] = {32, 32, 63, 63, 63, 32};
+const uint8_t digits[DIGITS_COUNT][COLS] = {
     { /* 0 */ 0xFF, 0xFF, 0xFF, 0xE0, 0xEE, 0xE0, 0xFF, 0xFF },
     { /* 1 */ 0xFF, 0xFF, 0xFF, 0xEF, 0xE0, 0xED, 0xFF, 0xFF },
     { /* 2 */ 0xFF, 0xFF, 0xFF, 0xE8, 0xEA, 0xE2, 0xFF, 0xFF },
@@ -30,10 +30,10 @@ const uint8_t numbers[DIGITS_COUNT][COLS] = {
     { /* 9 */ 0xFF, 0xFF, 0xFF, 0xE0, 0xEA, 0xE8, 0xFF, 0xFF }
 
 };    
+uint16_t buttonDelayCount[BUTTONS_COUNT];
+uint8_t buttonLongPress[BUTTONS_COUNT];
+uint8_t buttonState[BUTTONS_COUNT];
 uint8_t rotated_numbers[DIGITS_COUNT][COLS];
-static uint16_t buttonDelayCount[BUTTONS_COUNT];
-static uint8_t buttonLongPress[BUTTONS_COUNT];
-static uint8_t buttonState[BUTTONS_COUNT];
     
 void DisplayRefresh(uint8_t mode, uint8_t step);
 void HardwareInit(void);
@@ -98,16 +98,17 @@ void main(void)
             delayCount = 0; 
             step = (mode == 6) ? 2 : 0;
         }
-
+         
+        // show on dot matrix
         DisplayRefresh(mode, step);
         
         delayCount++; 
-        if (delayCount >= stepsDelay[mode-1])
+        if (delayCount >= framesDelay[mode-1])
         {
             step++;
             delayCount = 0;
         }   
-        if (step >= stepsCount[mode - 1]) { step = 0; }
+        if (step >= framesCount[mode - 1]) { step = 0; }
     }
 }
 
@@ -130,10 +131,10 @@ void DisplayRefresh(uint8_t mode, uint8_t step)
                 PORTD = Mode_SingleDotOrbit(step, column);
                 break;
             case 3:
-                PORTD = numbers[step][column]; 
+                PORTD = digits[step][column]; 
                 break;
             case 4:
-                PORTD = ~numbers[step][column] | 0xE0;
+                PORTD = ~digits[step][column] | 0xE0;
                 break;
             case 5:
                 PORTD = rotated_numbers[step][column]; 
@@ -161,7 +162,7 @@ void HardwareInit(void)
     PORTC = 0;
     PORTD = 0xFF;
 
-    // Init buttons
+    // init buttons
     for (i = 0; i < BUTTONS_COUNT; i++)
     {
         buttonDelayCount[i] = 0;
@@ -178,10 +179,12 @@ void HardwareInit(void)
 void UpdateButton(uint8_t buttonIndex)
 {
     buttonState[buttonIndex] = ReadButtonState(buttonIndex);
+    // increment on hold
     if (buttonState[buttonIndex] == BUTTON_STATE_HOLD)
     {
         buttonDelayCount[buttonIndex]++;
     }
+    // flag long press and reset counter
     if (buttonState[buttonIndex] == BUTTON_STATE_RELEASED)
     {
         if (buttonDelayCount[buttonIndex] >= 63)
@@ -195,6 +198,7 @@ void UpdateButton(uint8_t buttonIndex)
 
 uint8_t ReadButtonState(uint8_t buttonPinIndex)
 {
+    // 2-bit memory for storing current state (bit 0) and previous state (bit 1)
     static uint8_t state[BUTTONS_COUNT] = {BUTTON_STATE_IDLE, BUTTON_STATE_IDLE, BUTTON_STATE_IDLE};
     state[buttonPinIndex] <<= 1;
     state[buttonPinIndex] |= !!(PINA & (1 << buttonPinIndex)) & (1 << 0);
@@ -213,7 +217,7 @@ void BuildRotatedNumbers(void)
 {
     uint8_t step, col, bitPosition;
 
-    for (step = 0; step < stepsCount[4]; step++)
+    for (step = 0; step < framesCount[4]; step++)
     {
         for (col = 0; col < COLS; col++)
         {
@@ -222,7 +226,7 @@ void BuildRotatedNumbers(void)
     }  
 
     // Calculate rotated array
-    for (step = 0; step < stepsCount[4]; step++)
+    for (step = 0; step < framesCount[4]; step++)
     {
         for (col = 0; col < COLS; col++)
         {
@@ -230,7 +234,7 @@ void BuildRotatedNumbers(void)
             {
                 uint8_t newCol = (7 - bitPosition) - 1;
                 uint8_t newBit = col - 2;  
-                uint8_t origBit = !!(numbers[step][col] & (1 << bitPosition)); // read original bit value
+                uint8_t origBit = !!(digits[step][col] & (1 << bitPosition)); // read original bit value
                 if (bitPosition > 6) continue;
                 if (col < 2) continue;
                 
@@ -255,7 +259,7 @@ uint8_t Mode_SingleCol(uint8_t step, uint8_t column)
     }  
     else
     {
-        position = stepsCount[0] - step;
+        position = framesCount[0] - step;
     }
     
     if (position == column)
@@ -287,11 +291,11 @@ uint8_t Mode_SingleDotOrbit(uint8_t step, uint8_t column)
     else if (step < 19)
     {  
         dotRow = 4;
-        dotColumn = stepsCount[1] - 4 - step;    
+        dotColumn = framesCount[1] - 4 - step;    
     }
     else
     {  
-        dotRow = stepsCount[1] - step;
+        dotRow = framesCount[1] - step;
         dotColumn = 0;    
     }
     
@@ -308,8 +312,8 @@ uint8_t Mode_SingleDotOrbit(uint8_t step, uint8_t column)
 
 uint8_t Mode_ScrollNumber(uint8_t step, uint8_t column)
 {
-    int8_t digit = step / 9;
-    int8_t offset = step % 9;
+    uint8_t digit = step / 9;
+    uint8_t offset = step % 9;
     int8_t newCol = column + (5 - offset);
 
     uint8_t result = 0xFF;
@@ -321,13 +325,13 @@ uint8_t Mode_ScrollNumber(uint8_t step, uint8_t column)
 
         if (prevCol >= 0 && prevCol <= 7)
         {
-            result &= numbers[prevDigit][prevCol];
+            result &= digits[prevDigit][prevCol];
         }
     }
 
     if (newCol >=0 && newCol <= 7)
     {
-        result &= numbers[digit][newCol];
+        result &= digits[digit][newCol];
     }
 
 

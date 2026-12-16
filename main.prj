@@ -127,8 +127,8 @@ WatchAVR8LAutoVariables=0
 UseEEPROMLocation0=1
 RebuildAll=0
 LinkageInformationPresent=1
-COFFileTimeStamp=1569752908
-Build=518
+COFFileTimeStamp=1569755429
+Build=522
 [DefinedSymbolsDebug]
 Count=0
 [Compiler]
@@ -230,7 +230,7 @@ UseEEPROMLocation0=1
 RebuildAll=1
 LinkageInformationPresent=0
 COFFileTimeStamp=-1
-Build=518
+Build=522
 IncludePath0=
 IncludePath1=
 IncludePath2=
@@ -474,8 +474,8 @@ L13=Enhanced function parameters passing: Yes
 L14=Automatic register allocation: Yes
 L15=Smart register allocation: Yes
 L16=
-L17=Build: 518
-L18=1579 line(s) compiled
+L17=Build: 522
+L18=1556 line(s) compiled
 L19=No errors
 L20=No warnings
 L21=
@@ -494,19 +494,19 @@ L33=
 L34=Heap size: 0 byte(s)
 L35=
 L36=EEPROM usage: 0 byte(s), 0.0% of EEPROM
-L37=Program size: 877 words (1754 bytes), 10.7% of FLASH
+L37=Program size: 878 words (1756 bytes), 10.7% of FLASH
 Lines=38
 L38=32 words (64 bytes), 3.5% reduced by Code Compression
 [BuildInfoAssembler]
 L1=AVRASM: AVR macro assembler 2.1.30 (build 592 Nov  7 2008 12:38:17)
 L2=Copyright (C) 1995-2008 ATMEL Corporation
 L3=
-L4=H:\embedded-c-class\14050922_matrix_all\Debug\List\main.asm(2538): No EEPROM data, deleting H:\embedded-c-class\14050922_matrix_all\Debug\Exe\main.eep
+L4=H:\embedded-c-class\14050922_matrix_all\Debug\List\main.asm(2516): No EEPROM data, deleting H:\embedded-c-class\14050922_matrix_all\Debug\Exe\main.eep
 L5=
 L6=ATmega16 memory use summary [bytes]:
 L7=Segment   Begin    End      Code   Data   Used    Size   Use%
 L8=---------------------------------------------------------------
-L9=[.cseg] 0x000000 0x0006da   1632    122   1754   16384  10.7%
+L9=[.cseg] 0x000000 0x0006dc   1634    122   1756   16384  10.7%
 L10=[.dseg] 0x000060 0x00021b      0    187    187    1024  18.3%
 L11=[.eseg] 0x000000 0x000000      0      0      0     512   0.0%
 L12=
@@ -522,11 +522,11 @@ Files=2
 F1=main.c
 F2=C:\cvavr\inc\io.h
 [Bookmarks1]
-TimeStamp=1569701051
-Row=55
+TimeStamp=1569755425
+Row=0
 Column=0
 ScrollPosX=0
-ScrollPosY=40
+ScrollPosY=0
 BK0=-1
 BK1=-1
 BK2=-1
@@ -555,8 +555,6 @@ BK8=-1
 BK9=-1
 [FoldedCode2]
 Blocks=0
-[FoldedCode1]
-Blocks=0
 [HeadersList]
 Files=1
 F1=H:\embedded-c-class\14050922_matrix_all\main.c
@@ -567,3 +565,5 @@ F2=C:\cvavr\inc\delay.h
 F3=C:\cvavr\inc\io.h
 F4=C:\cvavr\inc\mega16.h
 F5=C:\cvavr\inc\mega16_bits.h
+[FoldedCode1]
+Blocks=0
