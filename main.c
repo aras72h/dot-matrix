@@ -2,7 +2,6 @@
 #include <delay.h>
 #include <io.h>
 
-#define HALF_SECOND 32 // full frame takes 16ms * 32 = 512ms
 #define COLS 8
 #define BUTTONS_COUNT 3
 #define BUTTON_STATE_HOLD     0x00
@@ -11,6 +10,12 @@
 #define BUTTON_STATE_IDLE     0x03
 
 const uint8_t stepsCount[6] = {14, 22, 10, 10, 10, 90};
+// column rendering delay is 2ms, there is 8 columns
+// it takes 16ms for full frame so each delayCount is 16ms
+// 32 is half second, 63 is one second
+// 32 * 16 = 512ms
+// 63 * 16 = 1008ms
+const uint8_t stepsDelay[6] = {32, 32, 63, 63, 63, 32};
 const uint8_t numbers[10][8] = {
     { /* 0 */ 0xFF, 0xFF, 0xFF, 0xE0, 0xEE, 0xE0, 0xFF, 0xFF },
     { /* 1 */ 0xFF, 0xFF, 0xFF, 0xEF, 0xE0, 0xED, 0xFF, 0xFF },
@@ -48,14 +53,12 @@ void main(void)
     uint8_t step = 0;
     uint8_t mode = 1;
     uint8_t prevMode = mode;
+    uint8_t longPressed1, longPressed2, longPressed3;
+    uint8_t allIdle;
     
     HardwareInit();
     BuildRotatedNumbers();  
-    
-    if (mode == 6)
-    {
-        step = 2;
-    }
+
 
     for (i = 0; i < BUTTONS_COUNT; i++)
     {
@@ -67,9 +70,6 @@ void main(void)
     while(1)
     {  
         // mode change reset
-        uint8_t i;
-        uint8_t allIdle;
-        uint8_t longPressed1, longPressed2, longPressed3;
         
         for (i = 0; i < BUTTONS_COUNT; i++)
         {
@@ -121,16 +121,12 @@ void main(void)
         }
         DisplayRefresh(mode, step);
         delayCount++; 
-        if ((delayCount >= HALF_SECOND) && (mode == 1 || mode == 2 || mode == 6))
+        
+        if (delayCount >= stepsDelay[mode-1])
         {
             step++;
             delayCount = 0;
-        }
-        else if ((delayCount >= (2 * HALF_SECOND)) && (mode == 3 || mode == 4 || mode == 5))
-        {
-            step++;
-            delayCount = 0;
-        }
+        }        
     }
 }
 
