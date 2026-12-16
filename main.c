@@ -38,7 +38,6 @@ void DisplayRefresh(uint8_t mode, uint8_t step);
 void HardwareInit(void);
 void BuildRotatedNumbers(void);
 void UpdateButton(uint8_t buttonIndex);
-uint8_t isLongPress(uint8_t buttonIndex);
 uint8_t isIdle(uint8_t buttonIndex);
 uint8_t ReadButtonState(uint8_t buttonPinIndex);
 uint8_t Mode_SingleCol(uint8_t step, uint8_t column);
@@ -76,9 +75,9 @@ void main(void)
             UpdateButton(i);
         }
 
-        longPressed1 = isLongPress(0);
-        longPressed2 = isLongPress(1);
-        longPressed3 = isLongPress(2);
+        longPressed1 = buttonLongPress[0];
+        longPressed2 = buttonLongPress[1];
+        longPressed3 = buttonLongPress[2];
 
         allIdle = isIdle(0) && isIdle(1) && isIdle(2);
         
@@ -351,12 +350,6 @@ void UpdateButton(uint8_t buttonIndex)
         }
         buttonDelayCount[buttonIndex] = 0;
     }
-}
-
-
-uint8_t isLongPress(uint8_t buttonIndex)
-{
-    return buttonLongPress[buttonIndex];
 }
 
 
