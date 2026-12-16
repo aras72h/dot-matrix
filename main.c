@@ -58,11 +58,9 @@ void main(void)
     HardwareInit();
     BuildRotatedNumbers();  
     
-
     while(1)
     {  
-        // mode change reset
-        
+        // detect mode change
         for (i = 0; i < BUTTONS_COUNT; i++)
         {
             UpdateButton(i);
@@ -92,34 +90,23 @@ void main(void)
         else if (longPressed2 && allIdle) { mode = 3; buttonLongPress[1] = 0; }
         else if (longPressed3 && allIdle) { mode = 4; buttonLongPress[2] = 0; }
 
-        
-
+        // resets after mode change
         if (mode != prevMode)
         {
             prevMode = mode;
             delayCount = 0; 
-            if (mode == 6)
-            {
-                step = 2;
-            }
-            else
-            {
-                step = 0;
-            }
+            step = (mode == 6) ? 2 : 0;
         }
+
         DisplayRefresh(mode, step);
-        delayCount++; 
         
+        delayCount++; 
         if (delayCount >= stepsDelay[mode-1])
         {
             step++;
             delayCount = 0;
         }   
-        
-        if (step >= stepsCount[mode - 1])
-        {
-            step = 0;
-        }
+        if (step >= stepsCount[mode - 1]) { step = 0; }
     }
 }
 
@@ -163,19 +150,6 @@ void DisplayRefresh(uint8_t mode, uint8_t step)
 }
 
 
-
-
-
-uint8_t ReadButtonState(uint8_t buttonPinIndex)
-{
-    static uint8_t state[3] = {0x03, 0x03, 0x03};
-    state[buttonPinIndex] <<= 1;
-    state[buttonPinIndex] |= !!(PINA & (1 << buttonPinIndex)) & (1 << 0);
-    state[buttonPinIndex] &= 0x03;
-    return state[buttonPinIndex];
-}
-
-
 void HardwareInit(void)
 {
     uint8_t i;
@@ -197,14 +171,40 @@ void HardwareInit(void)
     DDRA &= ~((1 << 0) | (1 << 1) | (1 << 2));
     // enable pull-up resistors
     PORTA |= ((1 << 0) | (1 << 1) | (1 << 2));
+}
 
 
+void UpdateButton(uint8_t buttonIndex)
+{
+    buttonState[buttonIndex] = ReadButtonState(buttonIndex);
+    if (buttonState[buttonIndex] == BUTTON_STATE_HOLD)
+    {
+        buttonDelayCount[buttonIndex]++;
+    }
+    if (buttonState[buttonIndex] == BUTTON_STATE_RELEASED)
+    {
+        if (buttonDelayCount[buttonIndex] >= 63)
+        {
+            buttonLongPress[buttonIndex] = 1;
+        }
+        buttonDelayCount[buttonIndex] = 0;
+    }
+}
 
-    
-    
 
-    
+uint8_t ReadButtonState(uint8_t buttonPinIndex)
+{
+    static uint8_t state[3] = {0x03, 0x03, 0x03};
+    state[buttonPinIndex] <<= 1;
+    state[buttonPinIndex] |= !!(PINA & (1 << buttonPinIndex)) & (1 << 0);
+    state[buttonPinIndex] &= 0x03;
+    return state[buttonPinIndex];
+}
 
+
+uint8_t isIdle(uint8_t buttonIndex)
+{
+    return (buttonState[buttonIndex] == BUTTON_STATE_IDLE);
 }
 
 
@@ -331,28 +331,4 @@ uint8_t Mode_ScrollNumber(uint8_t step, uint8_t column)
 
 
     return result;
-}
-
-
-void UpdateButton(uint8_t buttonIndex)
-{
-    buttonState[buttonIndex] = ReadButtonState(buttonIndex);
-    if (buttonState[buttonIndex] == BUTTON_STATE_HOLD)
-    {
-        buttonDelayCount[buttonIndex]++;
-    }
-    if (buttonState[buttonIndex] == BUTTON_STATE_RELEASED)
-    {
-        if (buttonDelayCount[buttonIndex] >= 63)
-        {
-            buttonLongPress[buttonIndex] = 1;
-        }
-        buttonDelayCount[buttonIndex] = 0;
-    }
-}
-
-
-uint8_t isIdle(uint8_t buttonIndex)
-{
-    return (buttonState[buttonIndex] == BUTTON_STATE_IDLE);
 }
