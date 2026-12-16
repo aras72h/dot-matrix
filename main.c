@@ -8,15 +8,16 @@
 #define BUTTON_STATE_RELEASED 0x01
 #define BUTTON_STATE_PRESSED  0x02
 #define BUTTON_STATE_IDLE     0x03
+#define DIGITS_COUNT 10
 
-const uint8_t stepsCount[6] = {14, 22, 10, 10, 10, 90};
+const uint8_t stepsCount[6] = {14, 22, DIGITS_COUNT, DIGITS_COUNT, DIGITS_COUNT, 90};
 // column rendering delay is 2ms, there is 8 columns
 // it takes 16ms for full frame so each delayCount is 16ms
 // 32 is half second, 63 is one second
 // 32 * 16 = 512ms
 // 63 * 16 = 1008ms
 const uint8_t stepsDelay[6] = {32, 32, 63, 63, 63, 32};
-const uint8_t numbers[10][8] = {
+const uint8_t numbers[DIGITS_COUNT][COLS] = {
     { /* 0 */ 0xFF, 0xFF, 0xFF, 0xE0, 0xEE, 0xE0, 0xFF, 0xFF },
     { /* 1 */ 0xFF, 0xFF, 0xFF, 0xEF, 0xE0, 0xED, 0xFF, 0xFF },
     { /* 2 */ 0xFF, 0xFF, 0xFF, 0xE8, 0xEA, 0xE2, 0xFF, 0xFF },
@@ -29,7 +30,7 @@ const uint8_t numbers[10][8] = {
     { /* 9 */ 0xFF, 0xFF, 0xFF, 0xE0, 0xEA, 0xE8, 0xFF, 0xFF }
 
 };    
-uint8_t rotated_numbers[10][8];
+uint8_t rotated_numbers[DIGITS_COUNT][COLS];
 static uint16_t buttonDelayCount[BUTTONS_COUNT];
 static uint8_t buttonLongPress[BUTTONS_COUNT];
 static uint8_t buttonState[BUTTONS_COUNT];
@@ -194,7 +195,7 @@ void UpdateButton(uint8_t buttonIndex)
 
 uint8_t ReadButtonState(uint8_t buttonPinIndex)
 {
-    static uint8_t state[3] = {0x03, 0x03, 0x03};
+    static uint8_t state[BUTTONS_COUNT] = {BUTTON_STATE_IDLE, BUTTON_STATE_IDLE, BUTTON_STATE_IDLE};
     state[buttonPinIndex] <<= 1;
     state[buttonPinIndex] |= !!(PINA & (1 << buttonPinIndex)) & (1 << 0);
     state[buttonPinIndex] &= 0x03;
@@ -225,7 +226,7 @@ void BuildRotatedNumbers(void)
     {
         for (col = 0; col < COLS; col++)
         {
-            for (bitPosition = 0; bitPosition < 8; bitPosition++)
+            for (bitPosition = 0; bitPosition < COLS; bitPosition++)
             {
                 uint8_t newCol = (7 - bitPosition) - 1;
                 uint8_t newBit = col - 2;  
@@ -248,7 +249,7 @@ uint8_t Mode_SingleCol(uint8_t step, uint8_t column)
 {
     uint8_t position;
     
-    if (step < 8)
+    if (step < COLS)
     {
         position = step;
     }  
