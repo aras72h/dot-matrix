@@ -112,16 +112,24 @@ void main(void)
                 step = 2;
             }
         }
+        else
+        {
+            if (step >= stepsCount[mode - 1])
+            {
+                step = 0;
+            }
+        }
         DisplayRefresh(mode, step);
         delayCount++; 
-        if (delayCount >= HALF_SECOND)
-        { 
-            delayCount = 0;
-            step++;
-        }
-        if (step >= stepsCount[mode - 1])
+        if ((delayCount >= HALF_SECOND) && (mode == 1 || mode == 2 || mode == 6))
         {
-            step = 0;
+            step++;
+            delayCount = 0;
+        }
+        else if ((delayCount >= (2 * HALF_SECOND)) && (mode == 3 || mode == 4 || mode == 5))
+        {
+            step++;
+            delayCount = 0;
         }
     }
 }
