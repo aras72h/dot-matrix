@@ -25,20 +25,26 @@ const uint8_t numbers[10][8] = {
 
 };    
 uint8_t rotated_numbers[10][8];
+static uint16_t buttonDelayCount[BUTTONS_COUNT];
+static uint8_t buttonLongPress[BUTTONS_COUNT];
+static uint8_t buttonState[BUTTONS_COUNT];
     
 void DisplayRefresh(uint8_t mode, uint8_t step);
 void Init(void);
+
+void UpdateButton(uint8_t buttonIndex);
+uint8_t isLongPress(uint8_t buttonIndex);
+uint8_t isIdle(uint8_t buttonIndex);
 uint8_t ReadButtonState(uint8_t buttonPinIndex);
+uint8_t Mode_SingleCol(uint8_t step, uint8_t column);
+uint8_t Mode_SingleDotOrbit(uint8_t step, uint8_t column);
+uint8_t Mode_ScrollNumber(uint8_t step, uint8_t column);
 
 
 void main(void)
 {
     uint8_t i;
     uint8_t delayCount = 0;
-    uint16_t buttonDelayCount[BUTTONS_COUNT];
-    uint8_t buttonLongPress[BUTTONS_COUNT];
-    uint8_t buttonState[BUTTONS_COUNT];
-
     uint8_t step = 0;
     uint8_t mode = 1;
     uint8_t prevMode = mode;
@@ -62,47 +68,36 @@ void main(void)
         // mode change reset
         uint8_t i;
         uint8_t allIdle;
+        uint8_t longPressed1, longPressed2, longPressed3;
         
         for (i = 0; i < BUTTONS_COUNT; i++)
         {
-            buttonState[i] = ReadButtonState(i);
-            if (buttonState[i] == BUTTON_STATE_HOLD)
-            {
-                buttonDelayCount[i]++;
-            }
-            if (buttonState[i] == BUTTON_STATE_RELEASED)
-            {
-                if (buttonDelayCount[i] >= 63)
-                {
-                    buttonLongPress[i] = 1;
-                }
-                buttonDelayCount[i] = 0;
-            }
+            UpdateButton(i);
         }
-        
-        allIdle = (buttonState[0] == BUTTON_STATE_IDLE)
-                       && (buttonState[1] == BUTTON_STATE_IDLE)
-                       && (buttonState[2] == BUTTON_STATE_IDLE);
+
+        longPressed1 = isLongPress(0);
+        longPressed2 = isLongPress(1);
+        longPressed3 = isLongPress(2);
+
+        allIdle = isIdle(0) && isIdle(1) && isIdle(2);
         
 
         // update mode
-        if (buttonLongPress[0] && buttonLongPress[1])
+        if (longPressed1 && longPressed2)
         {
             mode = 5;
             buttonLongPress[0] = 0;
             buttonLongPress[1] = 0;
         }
-        else if (buttonLongPress[0] && buttonLongPress[2])
+        else if (longPressed1 && longPressed3)
         {
             mode = 6;
             buttonLongPress[0] = 0;
             buttonLongPress[2] = 0;
         }
-        else if (buttonLongPress[0] && allIdle) { mode = 2; buttonLongPress[0] = 0; }
-        else if (buttonLongPress[1] && allIdle) { mode = 3; buttonLongPress[1] = 0; }
-        else if (buttonLongPress[2] && allIdle) { mode = 4; buttonLongPress[2] = 0; }
-
-
+        else if (longPressed1 && allIdle) { mode = 2; buttonLongPress[0] = 0; }
+        else if (longPressed2 && allIdle) { mode = 3; buttonLongPress[1] = 0; }
+        else if (longPressed3 && allIdle) { mode = 4; buttonLongPress[2] = 0; }
 
         
 
@@ -139,105 +134,31 @@ void DisplayRefresh(uint8_t mode, uint8_t step)
     {    
         PORTD = 0xFF;
         PORTC = 1 << (7 - column);
-        
-        if (mode == 1)
-        {    
-            uint8_t position;
-            
-            if (step < 8)
-            {
-                position = step;
-            }  
-            else
-            {
-                position = stepsCount[mode - 1] - step;
-            }
-            
-            if (position == column)
-            {
-                PORTD = 0xE0;
-            }
-            else
-            {
+
+        switch (mode)
+        {
+            case 1:
+                PORTD = Mode_SingleCol(step, column);
+                break;
+            case 2:
+                PORTD = Mode_SingleDotOrbit(step, column);
+                break;
+            case 3:
+                PORTD = numbers[step][column]; 
+                break;
+            case 4:
+                PORTD = ~numbers[step][column] | 0xE0;
+                break;
+            case 5:
+                PORTD = rotated_numbers[step][column]; 
+                break;
+            case 6:
+                PORTD = Mode_ScrollNumber(step, column);
+                break;
+            default:
                 PORTD = 0xFF;
-            }
-            
-            
+                break;
         }
-        if (mode == 2)
-        {
-            uint8_t dotColumn; 
-            uint8_t dotRow;
-        
-            if (step < 8)
-            {
-                dotRow = 0;
-                dotColumn = step;
-            }
-            else if (step < 12)
-            {  
-                dotRow = step - 7;
-                dotColumn = 7;    
-            }
-            else if (step < 19)
-            {  
-                dotRow = 4;
-                dotColumn = stepsCount[mode - 1] - 4 - step;    
-            }
-            else
-            {  
-                dotRow = stepsCount[mode - 1] - step;
-                dotColumn = 0;    
-            }
-            
-            if (dotColumn == column)
-            {
-                PORTD = ~(1 << dotRow);
-            }
-            else
-            {
-                PORTD = 0xFF;    
-            }
-        }
-        if (mode == 3)
-        {
-            PORTD = numbers[step][column];    
-        }
-        if (mode == 4)
-        {  
-            PORTD = ~numbers[step][column] | 0xE0;    
-        }
-        if (mode == 5)
-        {
-            PORTD = rotated_numbers[step][column];   
-        }
-        if (mode == 6)
-        {   
-            int8_t digit = step / 9;
-            int8_t offset = step % 9;
-            int8_t newCol = column + (5 - offset);
-
-            uint8_t result = 0xFF;
-
-            if (offset == 0 && digit > 0)
-            {
-                int8_t prevDigit = digit - 1;
-                int8_t prevCol = column - 4;
-
-                if (prevCol >= 0 && prevCol <= 7)
-                {
-                    result &= numbers[prevDigit][prevCol];
-                }
-            }
-
-            if (newCol >=0 && newCol <= 7)
-            {
-                result &= numbers[digit][newCol];
-            }
-
-
-            PORTD = result;
-        } 
         
         delay_ms(2); 
     } 
@@ -308,4 +229,124 @@ void Init(void)
 
     
 
+}
+
+
+uint8_t Mode_SingleCol(uint8_t step, uint8_t column)
+{
+    uint8_t position;
+    
+    if (step < 8)
+    {
+        position = step;
+    }  
+    else
+    {
+        position = stepsCount[0] - step;
+    }
+    
+    if (position == column)
+    {
+        return 0xE0;
+    }
+    else
+    {
+        return 0xFF;
+    }
+}
+
+
+uint8_t Mode_SingleDotOrbit(uint8_t step, uint8_t column)
+{
+    uint8_t dotColumn; 
+    uint8_t dotRow;
+
+    if (step < 8)
+    {
+        dotRow = 0;
+        dotColumn = step;
+    }
+    else if (step < 12)
+    {  
+        dotRow = step - 7;
+        dotColumn = 7;    
+    }
+    else if (step < 19)
+    {  
+        dotRow = 4;
+        dotColumn = stepsCount[1] - 4 - step;    
+    }
+    else
+    {  
+        dotRow = stepsCount[1] - step;
+        dotColumn = 0;    
+    }
+    
+    if (dotColumn == column)
+    {
+        return ~(1 << dotRow);
+    }
+    else
+    {
+        return 0xFF;    
+    }
+}
+
+
+uint8_t Mode_ScrollNumber(uint8_t step, uint8_t column)
+{
+    int8_t digit = step / 9;
+    int8_t offset = step % 9;
+    int8_t newCol = column + (5 - offset);
+
+    uint8_t result = 0xFF;
+
+    if (offset == 0 && digit > 0)
+    {
+        int8_t prevDigit = digit - 1;
+        int8_t prevCol = column - 4;
+
+        if (prevCol >= 0 && prevCol <= 7)
+        {
+            result &= numbers[prevDigit][prevCol];
+        }
+    }
+
+    if (newCol >=0 && newCol <= 7)
+    {
+        result &= numbers[digit][newCol];
+    }
+
+
+    return result;
+}
+
+
+void UpdateButton(uint8_t buttonIndex)
+{
+    buttonState[buttonIndex] = ReadButtonState(buttonIndex);
+    if (buttonState[buttonIndex] == BUTTON_STATE_HOLD)
+    {
+        buttonDelayCount[buttonIndex]++;
+    }
+    if (buttonState[buttonIndex] == BUTTON_STATE_RELEASED)
+    {
+        if (buttonDelayCount[buttonIndex] >= 63)
+        {
+            buttonLongPress[buttonIndex] = 1;
+        }
+        buttonDelayCount[buttonIndex] = 0;
+    }
+}
+
+
+uint8_t isLongPress(uint8_t buttonIndex)
+{
+    return buttonLongPress[buttonIndex];
+}
+
+
+uint8_t isIdle(uint8_t buttonIndex)
+{
+    return (buttonState[buttonIndex] == BUTTON_STATE_IDLE);
 }
