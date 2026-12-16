@@ -17,17 +17,17 @@ const uint8_t framesCount[6] = {14, 22, DIGITS_COUNT, DIGITS_COUNT, DIGITS_COUNT
 // 32 * 16 = 512ms
 // 63 * 16 = 1008ms
 const uint8_t framesDelay[6] = {32, 32, 63, 63, 63, 32};
-const uint8_t digits[DIGITS_COUNT][COLS] = {
-    { /* 0 */ 0xFF, 0xFF, 0xFF, 0xE0, 0xEE, 0xE0, 0xFF, 0xFF },
-    { /* 1 */ 0xFF, 0xFF, 0xFF, 0xEF, 0xE0, 0xED, 0xFF, 0xFF },
-    { /* 2 */ 0xFF, 0xFF, 0xFF, 0xE8, 0xEA, 0xE2, 0xFF, 0xFF },
-    { /* 3 */ 0xFF, 0xFF, 0xFF, 0xE0, 0xEA, 0xEA, 0xFF, 0xFF },
-    { /* 4 */ 0xFF, 0xFF, 0xFF, 0xE0, 0xFB, 0xF8, 0xFF, 0xFF },
-    { /* 5 */ 0xFF, 0xFF, 0xFF, 0xE2, 0xEA, 0xE8, 0xFF, 0xFF },
-    { /* 6 */ 0xFF, 0xFF, 0xFF, 0xE2, 0xEA, 0xE0, 0xFF, 0xFF },
-    { /* 7 */ 0xFF, 0xFF, 0xFF, 0xE0, 0xFA, 0xFE, 0xFF, 0xFF },
-    { /* 8 */ 0xFF, 0xFF, 0xFF, 0xE0, 0xEA, 0xE0, 0xFF, 0xFF },
-    { /* 9 */ 0xFF, 0xFF, 0xFF, 0xE0, 0xEA, 0xE8, 0xFF, 0xFF }
+const uint8_t digits[DIGITS_COUNT][3] = {
+    { /* 0 */  0xE0 ,0xEE, 0xE0 },
+    { /* 1 */  0xED ,0xE0, 0xEF },
+    { /* 2 */  0xE2 ,0xEA, 0xE8 },
+    { /* 3 */  0xEA ,0xEA, 0xE0 },
+    { /* 4 */  0xF8 ,0xFB, 0xE0 },
+    { /* 5 */  0xE8 ,0xEA, 0xE2 },
+    { /* 6 */  0xE0 ,0xEA, 0xE2 },
+    { /* 7 */  0xFE ,0xFA, 0xE0 },
+    { /* 8 */  0xE0 ,0xEA, 0xE0 },
+    { /* 9 */  0xE8 ,0xEA, 0xE0 }
 
 };    
 uint16_t buttonDelayCount[BUTTONS_COUNT];
@@ -44,6 +44,7 @@ uint8_t ReadButtonState(uint8_t buttonPinIndex);
 uint8_t Mode_SingleCol(uint8_t step, uint8_t column);
 uint8_t Mode_SingleDotOrbit(uint8_t step, uint8_t column);
 uint8_t Mode_ScrollNumber(uint8_t step, uint8_t column);
+uint8_t DrawDigit(uint8_t digit, uint8_t column, uint8_t leftEdge);
 
 
 void main(void)
@@ -115,12 +116,12 @@ void main(void)
 
 void DisplayRefresh(uint8_t mode, uint8_t step)
 {
-    uint8_t column;
+    uint8_t column, leftEdge;
     
     for (column = 0; column < COLS; column++)
     {    
         PORTD = 0xFF;
-        PORTC = 1 << (7 - column);
+        PORTC = 1 << column;
 
         switch (mode)
         {
@@ -131,10 +132,12 @@ void DisplayRefresh(uint8_t mode, uint8_t step)
                 PORTD = Mode_SingleDotOrbit(step, column);
                 break;
             case 3:
-                PORTD = digits[step][column]; 
+                leftEdge = 2;
+                PORTD = DrawDigit(step, column, leftEdge); 
                 break;
             case 4:
-                PORTD = ~digits[step][column] | 0xE0;
+                leftEdge = 2;
+                PORTD = ~DrawDigit(step, column, leftEdge) | 0xE0;
                 break;
             case 5:
                 PORTD = rotated_numbers[step][column]; 
@@ -255,11 +258,11 @@ uint8_t Mode_SingleCol(uint8_t step, uint8_t column)
     
     if (step < COLS)
     {
-        position = step;
+        position = 7 - step;
     }  
     else
     {
-        position = framesCount[0] - step;
+        position = step % 7;
     }
     
     if (position == column)
@@ -281,22 +284,22 @@ uint8_t Mode_SingleDotOrbit(uint8_t step, uint8_t column)
     if (step < 8)
     {
         dotRow = 0;
-        dotColumn = step;
+        dotColumn = 7 - step;
     }
     else if (step < 12)
     {  
         dotRow = step - 7;
-        dotColumn = 7;    
+        dotColumn = 0;    
     }
     else if (step < 19)
     {  
         dotRow = 4;
-        dotColumn = framesCount[1] - 4 - step;    
+        dotColumn = step % 11;    
     }
     else
     {  
         dotRow = framesCount[1] - step;
-        dotColumn = 0;    
+        dotColumn = 7;    
     }
     
     if (dotColumn == column)
@@ -336,4 +339,17 @@ uint8_t Mode_ScrollNumber(uint8_t step, uint8_t column)
 
 
     return result;
+}
+
+
+uint8_t DrawDigit(uint8_t digit, uint8_t column, uint8_t leftEdge)
+{
+    uint8_t portD = 0xFF;
+
+    if (column >= leftEdge && column <= leftEdge + 2)
+    {
+        portD = digits[digit][column - leftEdge];
+    }
+
+    return portD;
 }
