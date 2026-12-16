@@ -105,16 +105,12 @@ void main(void)
         if (mode != prevMode)
         {
             prevMode = mode;
-            step = 0;
             delayCount = 0; 
             if (mode == 6)
             {
                 step = 2;
             }
-        }
-        else
-        {
-            if (step >= stepsCount[mode - 1])
+            else
             {
                 step = 0;
             }
@@ -126,7 +122,12 @@ void main(void)
         {
             step++;
             delayCount = 0;
-        }        
+        }   
+        
+        if (step >= stepsCount[mode - 1])
+        {
+            step = 0;
+        }
     }
 }
 
