@@ -267,7 +267,7 @@ uint8_t Mode_SingleDotOrbit(uint8_t step, uint8_t column)
     }
     else if (step < 19)
     {  
-        dotRow = ROW - 1;
+        dotRow = ROWS - 1;
         dotColumn = step - 11;    
     }
     else
