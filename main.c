@@ -40,14 +40,14 @@ const uint8_t digits[DIGITS_COUNT][DIGIT_WIDTH] = {
     { /* 9 */  0xE8 ,0xEA, 0xE0 }
 
 };    
-uint16_t buttonDelayCount[BUTTONS_COUNT];
 uint8_t buttonLongPress[BUTTONS_COUNT];
 uint8_t buttonState[BUTTONS_COUNT];
+uint16_t buttonDelayCount[BUTTONS_COUNT];
     
 void DisplayRefresh(uint8_t mode, uint8_t step);
 void HardwareInit(void);
 void UpdateButton(uint8_t buttonIndex);
-uint8_t isIdle(uint8_t buttonIndex);
+uint8_t IsIdle(uint8_t buttonIndex);
 uint8_t ReadButtonState(uint8_t buttonPinIndex);
 uint8_t Mode_Bounce(uint8_t step, uint8_t column);
 uint8_t Mode_SingleDotOrbit(uint8_t step, uint8_t column);
@@ -80,7 +80,7 @@ void main(void)
         longPressed2 = buttonLongPress[1];
         longPressed3 = buttonLongPress[2];
 
-        allIdle = isIdle(0) && isIdle(1) && isIdle(2);
+        allIdle = IsIdle(0) && IsIdle(1) && IsIdle(2);
         
 
         // update mode
@@ -219,7 +219,7 @@ uint8_t ReadButtonState(uint8_t buttonPinIndex)
 }
 
 
-uint8_t isIdle(uint8_t buttonIndex)
+uint8_t IsIdle(uint8_t buttonIndex)
 {
     return (buttonState[buttonIndex] == BUTTON_STATE_IDLE);
 }
