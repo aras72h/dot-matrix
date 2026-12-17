@@ -3,6 +3,7 @@
 #include <io.h>
 
 #define COLS 8
+#define ROWS 5
 #define BUTTONS_COUNT 3
 #define BUTTON_STATE_HOLD     0x00
 #define BUTTON_STATE_RELEASED 0x01
@@ -42,7 +43,7 @@ const uint8_t digits[DIGITS_COUNT][DIGIT_WIDTH] = {
 };    
 uint8_t buttonLongPress[BUTTONS_COUNT];
 uint8_t buttonState[BUTTONS_COUNT];
-uint16_t buttonDelayCount[BUTTONS_COUNT];
+uint8_t buttonDelayCount[BUTTONS_COUNT];
     
 void DisplayRefresh(uint8_t mode, uint8_t step);
 void HardwareInit(void);
@@ -266,12 +267,12 @@ uint8_t Mode_SingleDotOrbit(uint8_t step, uint8_t column)
     }
     else if (step < 19)
     {  
-        dotRow = 4;
+        dotRow = ROW - 1;
         dotColumn = step - 11;    
     }
     else
     {  
-        dotRow = framesCount[1] - step;
+        dotRow = framesCount[MODE_SINGLE_DOT_ORBIT] - step;
         dotColumn = 7;    
     }
     
