@@ -305,19 +305,9 @@ uint8_t Mode_ScrollNumber(uint8_t step, uint8_t column)
     uint8_t digit = step / 9;
     uint8_t result = 0xFF;
     int8_t leftEdge = 6 - (step % 9);
-    // int8_t leftEdge2 = leftEdge1 + 9;
 
     result &= DrawDigit(digit, column, leftEdge);
-    if (digit + 1 < DIGITS_COUNT)
-    {
-        result &= DrawDigit(digit + 1, column, leftEdge + 9);
-    }
-    // if (leftEdge == -2)
-    // {
-    //     result &= DrawDigit(digit + 1, column, 7);
-    // }
-    
-
+    result &= DrawDigit((digit + 1) % DIGITS_COUNT, column, leftEdge + 9);
 
     return result;
 }
