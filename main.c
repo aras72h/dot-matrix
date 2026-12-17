@@ -36,7 +36,6 @@ uint8_t buttonState[BUTTONS_COUNT];
     
 void DisplayRefresh(uint8_t mode, uint8_t step);
 void HardwareInit(void);
-void BuildRotatedNumbers(void);
 void UpdateButton(uint8_t buttonIndex);
 uint8_t isIdle(uint8_t buttonIndex);
 uint8_t ReadButtonState(uint8_t buttonPinIndex);
@@ -58,7 +57,6 @@ void main(void)
     uint8_t allIdle;
     
     HardwareInit();
-    BuildRotatedNumbers();  
     
     while(1)
     {  
