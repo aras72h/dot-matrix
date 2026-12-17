@@ -9,23 +9,24 @@
 #define BUTTON_STATE_PRESSED  0x02
 #define BUTTON_STATE_IDLE     0x03
 #define DIGITS_COUNT 10
-#define MODE_BOUNCE                   1
-#define MODE_SINGLE_DOT_ORBIT         2
-#define MODE_DIGIT_INCREMENT          3
-#define MODE_DIGIT_INCREMENT_INVERTED 4
-#define MODE_DIGIT_INCREMENT_ROTATED  5
-#define MODE_SCROLLING_DIGITS              6
+#define MODE_BOUNCE                   0
+#define MODE_SINGLE_DOT_ORBIT         1
+#define MODE_DIGIT_INCREMENT          2
+#define MODE_DIGIT_INCREMENT_INVERTED 3
+#define MODE_DIGIT_INCREMENT_ROTATED  4
+#define MODE_SCROLLING_DIGITS         5
 #define LONG_PRESS_THRESHOLD 63
 #define DIGIT_WIDTH 3
 #define SCROLL_STEPS_PER_DIGIT 9
+#define MODES_COUNT 6
 
-const uint8_t framesCount[6] = {14, 22, DIGITS_COUNT, DIGITS_COUNT, DIGITS_COUNT, 90};
+const uint8_t framesCount[MODES_COUNT] = {14, 22, DIGITS_COUNT, DIGITS_COUNT, DIGITS_COUNT, 90};
 // column rendering delay is 2ms, there is 8 columns
 // it takes 16ms for full frame so each delayCount is 16ms
 // 32 is half second, 63 is one second
 // 32 * 16 = 512ms
 // 63 * 16 = 1008ms
-const uint8_t framesDelay[6] = {32, 32, 63, 63, 63, 32};
+const uint8_t framesDelay[MODES_COUNT] = {32, 32, 63, 63, 63, 32};
 const uint8_t digits[DIGITS_COUNT][DIGIT_WIDTH] = {
     { /* 0 */  0xE0 ,0xEE, 0xE0 },
     { /* 1 */  0xED ,0xE0, 0xEF },
@@ -104,19 +105,19 @@ void main(void)
         {
             prevMode = mode;
             delayCount = 0; 
-            step = (mode == 6) ? 1 : 0;
+            step = (mode == MODE_SCROLLING_DIGITS) ? 1 : 0;
         }
          
         // show on dot matrix
         DisplayRefresh(mode, step);
         
         delayCount++; 
-        if (delayCount >= framesDelay[mode-1])
+        if (delayCount >= framesDelay[mode])
         {
             step++;
             delayCount = 0;
         }   
-        if (step >= framesCount[mode - 1]) { step = 0; }
+        if (step >= framesCount[mode]) { step = 0; }
     }
 }
 
@@ -234,7 +235,7 @@ uint8_t Mode_Bounce(uint8_t step, uint8_t column)
     }  
     else
     {
-        position = step % 7;
+        position = step - 7;
     }
     
     if (position == column)
@@ -266,7 +267,7 @@ uint8_t Mode_SingleDotOrbit(uint8_t step, uint8_t column)
     else if (step < 19)
     {  
         dotRow = 4;
-        dotColumn = step % 11;    
+        dotColumn = step - 11;    
     }
     else
     {  
