@@ -9,6 +9,15 @@
 #define BUTTON_STATE_PRESSED  0x02
 #define BUTTON_STATE_IDLE     0x03
 #define DIGITS_COUNT 10
+#define MODE_BOUNCE                   1
+#define MODE_SINGLE_DOT_ORBIT         2
+#define MODE_DIGIT_INCREMENT          3
+#define MODE_DIGIT_INCREMENT_INVERTED 4
+#define MODE_DIGIT_INCREMENT_ROTATED  5
+#define MODE_SCROLLING_DIGITS              6
+#define LONG_PRESS_THRESHOLD 63
+#define DIGIT_WIDTH 3
+#define SCROLL_STEPS_PER_DIGIT 9
 
 const uint8_t framesCount[6] = {14, 22, DIGITS_COUNT, DIGITS_COUNT, DIGITS_COUNT, 90};
 // column rendering delay is 2ms, there is 8 columns
@@ -17,7 +26,7 @@ const uint8_t framesCount[6] = {14, 22, DIGITS_COUNT, DIGITS_COUNT, DIGITS_COUNT
 // 32 * 16 = 512ms
 // 63 * 16 = 1008ms
 const uint8_t framesDelay[6] = {32, 32, 63, 63, 63, 32};
-const uint8_t digits[DIGITS_COUNT][3] = {
+const uint8_t digits[DIGITS_COUNT][DIGIT_WIDTH] = {
     { /* 0 */  0xE0 ,0xEE, 0xE0 },
     { /* 1 */  0xED ,0xE0, 0xEF },
     { /* 2 */  0xE2 ,0xEA, 0xE8 },
@@ -39,7 +48,7 @@ void HardwareInit(void);
 void UpdateButton(uint8_t buttonIndex);
 uint8_t isIdle(uint8_t buttonIndex);
 uint8_t ReadButtonState(uint8_t buttonPinIndex);
-uint8_t Mode_SingleCol(uint8_t step, uint8_t column);
+uint8_t Mode_Bounce(uint8_t step, uint8_t column);
 uint8_t Mode_SingleDotOrbit(uint8_t step, uint8_t column);
 uint8_t Mode_ScrollNumber(uint8_t step, uint8_t column);
 uint8_t Mode_RotatedNumber(uint8_t step, uint8_t column);
@@ -51,7 +60,7 @@ void main(void)
     uint8_t i;
     uint8_t delayCount = 0;
     uint8_t step = 0;
-    uint8_t mode = 1;
+    uint8_t mode = MODE_BOUNCE;
     uint8_t prevMode = mode;
     uint8_t longPressed1, longPressed2, longPressed3;
     uint8_t allIdle;
@@ -76,19 +85,19 @@ void main(void)
         // update mode
         if (longPressed1 && longPressed2)
         {
-            mode = 5;
+            mode = MODE_DIGIT_INCREMENT_ROTATED;
             buttonLongPress[0] = 0;
             buttonLongPress[1] = 0;
         }
         else if (longPressed1 && longPressed3)
         {
-            mode = 6;
+            mode = MODE_SCROLLING_DIGITS;
             buttonLongPress[0] = 0;
             buttonLongPress[2] = 0;
         }
-        else if (longPressed1 && allIdle) { mode = 2; buttonLongPress[0] = 0; }
-        else if (longPressed2 && allIdle) { mode = 3; buttonLongPress[1] = 0; }
-        else if (longPressed3 && allIdle) { mode = 4; buttonLongPress[2] = 0; }
+        else if (longPressed1 && allIdle) { mode = MODE_SINGLE_DOT_ORBIT; buttonLongPress[0] = 0; }
+        else if (longPressed2 && allIdle) { mode = MODE_DIGIT_INCREMENT; buttonLongPress[1] = 0; }
+        else if (longPressed3 && allIdle) { mode = MODE_DIGIT_INCREMENT_INVERTED; buttonLongPress[2] = 0; }
 
         // resets after mode change
         if (mode != prevMode)
@@ -124,24 +133,24 @@ void DisplayRefresh(uint8_t mode, uint8_t step)
 
         switch (mode)
         {
-            case 1:
-                PORTD = Mode_SingleCol(step, column);
+            case MODE_BOUNCE:
+                PORTD = Mode_Bounce(step, column);
                 break;
-            case 2:
+            case MODE_SINGLE_DOT_ORBIT:
                 PORTD = Mode_SingleDotOrbit(step, column);
                 break;
-            case 3:
+            case MODE_DIGIT_INCREMENT:
                 leftEdge = 2;
                 PORTD = DrawDigit(step, column, leftEdge); 
                 break;
-            case 4:
+            case MODE_DIGIT_INCREMENT_INVERTED:
                 leftEdge = 2;
                 PORTD = ~DrawDigit(step, column, leftEdge) | 0xE0;
                 break;
-            case 5:
+            case MODE_DIGIT_INCREMENT_ROTATED:
                 PORTD = Mode_RotatedNumber(step, column); 
                 break;
-            case 6:
+            case MODE_SCROLLING_DIGITS:
                 PORTD = Mode_ScrollNumber(step, column);
                 break;
             default:
@@ -189,7 +198,7 @@ void UpdateButton(uint8_t buttonIndex)
     // flag long press and reset counter
     if (buttonState[buttonIndex] == BUTTON_STATE_RELEASED)
     {
-        if (buttonDelayCount[buttonIndex] >= 63)
+        if (buttonDelayCount[buttonIndex] >= LONG_PRESS_THRESHOLD)
         {
             buttonLongPress[buttonIndex] = 1;
         }
@@ -215,7 +224,7 @@ uint8_t isIdle(uint8_t buttonIndex)
 }
 
 
-uint8_t Mode_SingleCol(uint8_t step, uint8_t column)
+uint8_t Mode_Bounce(uint8_t step, uint8_t column)
 {
     uint8_t position;
     
@@ -286,7 +295,7 @@ uint8_t Mode_RotatedNumber(uint8_t step, uint8_t column)
 
     if (column >= leftEdge && column <= leftEdge + 4)
     {
-        for (i = 0; i < 3; i++)
+        for (i = 0; i < DIGIT_WIDTH; i++)
         {
             origBitValue = !!(digits[step][i] & (1 << origRowNumber));
             if (origBitValue == 0)
@@ -302,12 +311,12 @@ uint8_t Mode_RotatedNumber(uint8_t step, uint8_t column)
 
 uint8_t Mode_ScrollNumber(uint8_t step, uint8_t column)
 {
-    uint8_t digit = step / 9;
+    uint8_t digit = step / SCROLL_STEPS_PER_DIGIT;
     uint8_t result = 0xFF;
-    int8_t leftEdge = 6 - (step % 9);
+    int8_t leftEdge = 6 - (step % SCROLL_STEPS_PER_DIGIT);
 
     result &= DrawDigit(digit, column, leftEdge);
-    result &= DrawDigit((digit + 1) % DIGITS_COUNT, column, leftEdge + 9);
+    result &= DrawDigit((digit + 1) % DIGITS_COUNT, column, leftEdge + SCROLL_STEPS_PER_DIGIT);
 
     return result;
 }
