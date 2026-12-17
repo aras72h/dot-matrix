@@ -43,7 +43,7 @@ uint8_t Mode_SingleCol(uint8_t step, uint8_t column);
 uint8_t Mode_SingleDotOrbit(uint8_t step, uint8_t column);
 uint8_t Mode_ScrollNumber(uint8_t step, uint8_t column);
 uint8_t Mode_RotatedNumber(uint8_t step, uint8_t column);
-uint8_t DrawDigit(uint8_t digit, uint8_t column, uint8_t leftEdge);
+uint8_t DrawDigit(uint8_t digit, uint8_t column, int8_t leftEdge);
 
 
 void main(void)
@@ -95,7 +95,7 @@ void main(void)
         {
             prevMode = mode;
             delayCount = 0; 
-            step = (mode == 6) ? 2 : 0;
+            step = (mode == 6) ? 1 : 0;
         }
          
         // show on dot matrix
@@ -114,7 +114,8 @@ void main(void)
 
 void DisplayRefresh(uint8_t mode, uint8_t step)
 {
-    uint8_t column, leftEdge;
+    uint8_t column;
+    int8_t leftEdge;
     
     for (column = 0; column < COLS; column++)
     {    
@@ -302,33 +303,27 @@ uint8_t Mode_RotatedNumber(uint8_t step, uint8_t column)
 uint8_t Mode_ScrollNumber(uint8_t step, uint8_t column)
 {
     uint8_t digit = step / 9;
-    uint8_t offset = step % 9;
-    int8_t newCol = column + (5 - offset);
-
     uint8_t result = 0xFF;
+    int8_t leftEdge = 6 - (step % 9);
+    // int8_t leftEdge2 = leftEdge1 + 9;
 
-    if (offset == 0 && digit > 0)
+    result &= DrawDigit(digit, column, leftEdge);
+    if (digit + 1 < DIGITS_COUNT)
     {
-        int8_t prevDigit = digit - 1;
-        int8_t prevCol = column - 4;
-
-        if (prevCol >= 0 && prevCol <= 7)
-        {
-            result &= digits[prevDigit][prevCol];
-        }
+        result &= DrawDigit(digit + 1, column, leftEdge + 9);
     }
-
-    if (newCol >=0 && newCol <= 7)
-    {
-        result &= digits[digit][newCol];
-    }
+    // if (leftEdge == -2)
+    // {
+    //     result &= DrawDigit(digit + 1, column, 7);
+    // }
+    
 
 
     return result;
 }
 
 
-uint8_t DrawDigit(uint8_t digit, uint8_t column, uint8_t leftEdge)
+uint8_t DrawDigit(uint8_t digit, uint8_t column, int8_t leftEdge)
 {
     uint8_t portD = 0xFF;
 
