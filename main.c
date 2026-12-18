@@ -43,13 +43,13 @@ const uint8_t digits[DIGITS_COUNT][DIGIT_WIDTH] = {
 };    
 uint8_t buttonLongPress[BUTTONS_COUNT];
 uint8_t buttonState[BUTTONS_COUNT];
-uint8_t buttonDelayCount[BUTTONS_COUNT];
+uint16_t buttonDelayCount[BUTTONS_COUNT];
     
 void DisplayRefresh(uint8_t mode, uint8_t step);
 void HardwareInit(void);
-void UpdateButton(uint8_t buttonIndex);
+void Button_Update(uint8_t buttonIndex);
 uint8_t IsIdle(uint8_t buttonIndex);
-uint8_t ReadButtonState(uint8_t buttonPinIndex);
+uint8_t Button_ReadState(uint8_t buttonPinIndex);
 uint8_t Mode_Bounce(uint8_t step, uint8_t column);
 uint8_t Mode_SingleDotOrbit(uint8_t step, uint8_t column);
 uint8_t Mode_ScrollNumber(uint8_t step, uint8_t column);
@@ -74,7 +74,7 @@ void main(void)
         // detect mode change
         for (i = 0; i < BUTTONS_COUNT; i++)
         {
-            UpdateButton(i);
+            Button_Update(i);
         }
 
         longPressed1 = buttonLongPress[0];
@@ -85,16 +85,18 @@ void main(void)
         
 
         // update mode
-        if (longPressed1 && longPressed2)
+        if (longPressed1 && longPressed2  && allIdle)
         {
             mode = MODE_DIGIT_INCREMENT_ROTATED;
             buttonLongPress[0] = 0;
             buttonLongPress[1] = 0;
+            buttonLongPress[2] = 0;
         }
-        else if (longPressed1 && longPressed3)
+        else if (longPressed1 && longPressed3 && allIdle)
         {
             mode = MODE_SCROLLING_DIGITS;
             buttonLongPress[0] = 0;
+            buttonLongPress[1] = 0;
             buttonLongPress[2] = 0;
         }
         else if (longPressed1 && allIdle) { mode = MODE_SINGLE_DOT_ORBIT; buttonLongPress[0] = 0; }
@@ -189,11 +191,11 @@ void HardwareInit(void)
 }
 
 
-void UpdateButton(uint8_t buttonIndex)
+void Button_Update(uint8_t buttonIndex)
 {
-    buttonState[buttonIndex] = ReadButtonState(buttonIndex);
+    buttonState[buttonIndex] = Button_ReadState(buttonIndex);
     // increment on hold
-    if (buttonState[buttonIndex] == BUTTON_STATE_HOLD)
+    if (buttonState[buttonIndex] == BUTTON_STATE_HOLD  && buttonDelayCount[buttonIndex] < LONG_PRESS_THRESHOLD)
     {
         buttonDelayCount[buttonIndex]++;
     }
@@ -209,7 +211,7 @@ void UpdateButton(uint8_t buttonIndex)
 }
 
 
-uint8_t ReadButtonState(uint8_t buttonPinIndex)
+uint8_t Button_ReadState(uint8_t buttonPinIndex)
 {
     // 2-bit memory for storing current state (bit 0) and previous state (bit 1)
     static uint8_t state[BUTTONS_COUNT] = {BUTTON_STATE_IDLE, BUTTON_STATE_IDLE, BUTTON_STATE_IDLE};
